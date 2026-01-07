@@ -10,7 +10,17 @@ class apartment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'owner_id', 'title', 'description', 'price', 'governorate', 'city', 'rooms', 'area', 'features', 'images', 'available'
+        'owner_id',
+        'title',
+        'description',
+        'price',
+        'governorate',
+        'city',
+        'rooms',
+        'area',
+        'features',
+        'images',
+        'available'
     ];
 
     protected $casts = [
@@ -22,4 +32,22 @@ class apartment extends Model
     {
         return $this->belongsTo(User::class, 'owner_id');
     }
+
+    public function bookings()
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    public function ratings()
+    {
+        return $this->hasMany(Rating::class);
+    }
+
+    public function getAverageRatingAttribute()
+    {
+        return round($this->ratings()->avg('rating'), 1);
+    }
+
+
 }
+

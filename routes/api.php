@@ -3,6 +3,9 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ApartmentController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\OwnerBookingController;
+use App\Http\Controllers\RatingController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +32,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/logout', [AuthController::class, 'logout']);
     Route::get('/apartments', [ApartmentController::class, 'index']);
     Route::get('/apartments/{id}', [ApartmentController::class, 'show']);
+
+    Route::post('/bookings', [BookingController::class, 'store']);
+    // تعديل الحجز
+    Route::put('/bookings/{id}', [BookingController::class, 'update']);
+
+    // إلغاء الحجز
+    Route::delete('/bookings/{id}', [BookingController::class, 'cancel']);
+    // الحجوزات التي قام بها المستخدم
+    Route::get('/my-bookings',[BookingController::class, 'myBookings']);
+    // تقييم شقة
+    Route::post('/apartments/{id}/rate',[RatingController::class, 'store']);
+
+
+
 });
 
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
@@ -44,4 +61,13 @@ Route::middleware(['auth:sanctum', 'owner'])->group(function () {
     Route::post('/apartments', [ApartmentController::class, 'store']); // إضافة
     Route::put('/apartments/{id}', [ApartmentController::class, 'update']); // تعديل
     Route::delete('/apartments/{id}', [ApartmentController::class, 'destroy']); // حذف
+
+    // استعراض حجوزات الشقة الخاصة بالمالك
+    Route::get('/{apartment_id}/bookings', [OwnerBookingController::class, 'apartmentBookings']);
+    //استعراض جميع الحجوزات على جميع شقق المالك
+     Route::get('/bookings', [OwnerBookingController::class, 'allBookings']);
+    // قبول حجز
+    Route::post('/bookings/{id}/approve', [OwnerBookingController::class, 'approve']);
+    // رفض حجز
+    Route::post('/bookings/{id}/reject', [OwnerBookingController::class, 'reject']);
 });
