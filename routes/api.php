@@ -4,6 +4,8 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ApartmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OwnerBookingController;
 use App\Http\Controllers\RatingController;
@@ -48,6 +50,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     
     Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+
+    Route::post('/favorites/{apartmentId}', [FavoriteController::class, 'add']);
+
+    Route::get('/favorites', [FavoriteController::class, 'index']);
+
+    Route::post('/messages', [MessageController::class, 'send']);
+    
+    Route::get('/messages/{apartmentId}/{userId}', [MessageController::class, 'conversation']);
 
 
 

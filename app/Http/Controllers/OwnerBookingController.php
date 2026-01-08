@@ -19,7 +19,7 @@ class OwnerBookingController extends Controller
 
         // التحقق أن الشقة تعود لهذا المالك
         $apartment = Apartment::where('id', $apartmentId)
-            ->where('owner_id', $owner->id) // ✅ هنا التصحيح
+            ->where('owner_id', $owner->id)
             ->firstOrFail();
 
         $bookings = Booking::where('apartment_id', $apartment->id)
