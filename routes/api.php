@@ -54,9 +54,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/favorites/{apartmentId}', [FavoriteController::class, 'add']);
 
     Route::get('/favorites', [FavoriteController::class, 'index']);
-
-    Route::post('/messages', [MessageController::class, 'send']);
     
+    Route::post('/messages', [MessageController::class, 'send']);
+
+    // جلب المحادثة
     Route::get('/messages/{apartmentId}/{userId}', [MessageController::class, 'conversation']);
 
 

@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\apartment;
-use App\Models\booking;
-use App\Models\Notification;
+use App\Models\Apartment;
+use App\Models\Booking;
+use App\Events\BookingStatusChanged;
 use Illuminate\Http\Request;
 
 class OwnerBookingController extends Controller
 {
+    // عرض حجوزات شقة معينة
     public function apartmentBookings($apartmentId)
     {
         $owner = auth()->user();
@@ -33,7 +34,7 @@ class OwnerBookingController extends Controller
         ]);
     }
 
-
+    // عرض كل الحجوزات لكل الشقق التي يملكها المالك
     public function allBookings()
     {
         $owner = auth()->user();
@@ -52,9 +53,7 @@ class OwnerBookingController extends Controller
         return response()->json($bookings);
     }
 
-
-
-    //  قبول الحجز
+    // قبول الحجز
     public function approve($id)
     {
         $owner = auth()->user();
@@ -66,6 +65,7 @@ class OwnerBookingController extends Controller
             })
             ->firstOrFail();
 
+        // البحث عن الحجوزات المتضاربة ورفضها
         $conflictingBookings = Booking::where('apartment_id', $booking->apartment_id)
             ->where('id', '!=', $booking->id)
             ->where('status', 'pending')
@@ -82,30 +82,21 @@ class OwnerBookingController extends Controller
         foreach ($conflictingBookings as $conflict) {
             $conflict->update(['status' => 'rejected']);
 
-            Notification::create([
-                'user_id' => $conflict->user_id,
-                'title' => 'Booking rejected',
-                'message' => 'Your booking was rejected because the apartment was booked for the same period.'
-            ]);
+            // إطلاق حدث الرفض التلقائي
+            event(new BookingStatusChanged($conflict, 'rejected', 'Your booking was rejected because the apartment was booked for the same period.'));
         }
-
-
 
         $booking->update([
             'status' => 'approved'
         ]);
 
-        Notification::create([
-            'user_id' => $booking->user_id,
-            'title' => 'Booking approved',
-            'message' => 'Your booking has been approved by the apartment owner.'
-        ]);
+        // إطلاق حدث القبول
+        event(new BookingStatusChanged($booking, 'approved'));
 
         return response()->json([
             'message' => 'Booking approved and conflicting bookings rejected'
         ]);
     }
-
 
     // رفض الحجز
     public function reject($id)
@@ -121,15 +112,11 @@ class OwnerBookingController extends Controller
 
         $booking->update(['status' => 'rejected']);
 
-        Notification::create([
-            'user_id' => $booking->user_id,
-            'title' => 'Booking rejected',
-            'message' => 'Unfortunately, your booking has been rejected by the apartment owner.'
-        ]);
+        // إطلاق حدث الرفض اليدوي
+        event(new BookingStatusChanged($booking, 'rejected'));
 
         return response()->json([
             'message' => 'Booking rejected successfully'
         ]);
     }
 }
-

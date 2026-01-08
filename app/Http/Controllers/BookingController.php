@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\booking;
-use App\Models\Notification;
+use App\Models\Booking;
+use App\Events\BookingStatusChanged;
 use Illuminate\Http\Request;
 
 class BookingController extends Controller
 {
+    // إنشاء طلب حجز جديد
     public function store(Request $request)
     {
         $user = auth()->user();
@@ -24,6 +25,7 @@ class BookingController extends Controller
             'end_date' => 'required|date|after:start_date',
         ]);
 
+        // التحقق من تضارب المواعيد للمستخدم نفسه
         $userHasConflict = Booking::where('user_id', $user->id)
             ->where('apartment_id', $request->apartment_id)
             ->whereIn('status', ['pending', 'approved'])
@@ -42,6 +44,8 @@ class BookingController extends Controller
                 'message' => 'You already have a booking during this period'
             ], 409);
         }
+
+        // التحقق من أن الشقة غير محجوزة مسبقاً (حجز مؤكد)
         $hasConflict = Booking::where('apartment_id', $request->apartment_id)
             ->where('status', 'approved')
             ->where(function ($query) use ($request) {
@@ -59,6 +63,7 @@ class BookingController extends Controller
                 'message' => 'This apartment is already booked for the selected dates'
             ], 409);
         }
+
         $booking = Booking::create([
             'user_id' => $user->id,
             'apartment_id' => $request->apartment_id,
@@ -67,11 +72,8 @@ class BookingController extends Controller
             'status' => 'pending'
         ]);
 
-        Notification::create([
-            'user_id' => $booking->apartment->owner_id,
-            'title' => 'New booking request',
-            'message' => 'You have received a new booking request for your apartment.'
-        ]);
+        // إطلاق الحدث لإرسال إشعار للمالك بطلب جديد
+        event(new BookingStatusChanged($booking, 'new_request'));
 
         return response()->json([
             'message' => 'Booking request sent successfully',
@@ -79,7 +81,7 @@ class BookingController extends Controller
         ], 201);
     }
 
-
+    // تعديل الحجز
     public function update(Request $request, $id)
     {
         $booking = Booking::where('id', $id)
@@ -127,7 +129,7 @@ class BookingController extends Controller
         ]);
     }
 
-
+    // إلغاء الحجز
     public function cancel($id)
     {
         $booking = Booking::where('id', $id)
@@ -141,23 +143,20 @@ class BookingController extends Controller
         $booking->update([
             'status' => 'cancelled'
         ]);
-        
-        Notification::create([
-            'user_id' => $booking->apartment->owner_id,
-            'title' => 'Booking cancelled',
-            'message' => 'A booking has been cancelled by the renter.'
-        ]);
+
+        // إطلاق الحدث لإرسال إشعار للمالك بالإلغاء
+        event(new BookingStatusChanged($booking, 'cancelled'));
 
         return response()->json([
             'message' => 'Booking cancelled successfully'
         ]);
     }
 
+    // عرض حجوزاتي (للمستأجر)
     public function myBookings()
     {
         $user = auth()->user();
 
-        // فقط المستأجر
         if ($user->role !== 'tenant') {
             return response()->json([
                 'message' => 'Only renters can view their bookings'
@@ -179,8 +178,6 @@ class BookingController extends Controller
                     'start_date' => $booking->start_date,
                     'end_date' => $booking->end_date,
                     'status' => $booking->status,
-
-                    // تصنيف زمني (مفيد للواجهة)
                     'type' => now()->between($booking->start_date, $booking->end_date)
                         ? 'current'
                         : (now()->lt($booking->start_date) ? 'upcoming' : 'past'),
@@ -189,7 +186,4 @@ class BookingController extends Controller
 
         return response()->json($bookings);
     }
-
-
-
 }
