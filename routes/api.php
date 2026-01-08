@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ApartmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OwnerBookingController;
 use App\Http\Controllers\RatingController;
 use Illuminate\Http\Request;
@@ -43,6 +44,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/my-bookings',[BookingController::class, 'myBookings']);
     // تقييم شقة
     Route::post('/apartments/{id}/rate',[RatingController::class, 'store']);
+
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    
+    Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
 
 
 

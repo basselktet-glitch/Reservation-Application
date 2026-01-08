@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\apartment;
 use App\Models\booking;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 
 class OwnerBookingController extends Controller
@@ -65,10 +66,9 @@ class OwnerBookingController extends Controller
             })
             ->firstOrFail();
 
-        
-        Booking::where('apartment_id', $booking->apartment_id)
+        $conflictingBookings = Booking::where('apartment_id', $booking->apartment_id)
             ->where('id', '!=', $booking->id)
-            ->whereIn('status', ['pending'])
+            ->where('status', 'pending')
             ->where(function ($query) use ($booking) {
                 $query->whereBetween('start_date', [$booking->start_date, $booking->end_date])
                     ->orWhereBetween('end_date', [$booking->start_date, $booking->end_date])
@@ -77,13 +77,28 @@ class OwnerBookingController extends Controller
                             ->where('end_date', '>=', $booking->end_date);
                     });
             })
-            ->update([
-                'status' => 'rejected'
-            ]);
+            ->get();
 
-        
+        foreach ($conflictingBookings as $conflict) {
+            $conflict->update(['status' => 'rejected']);
+
+            Notification::create([
+                'user_id' => $conflict->user_id,
+                'title' => 'Booking rejected',
+                'message' => 'Your booking was rejected because the apartment was booked for the same period.'
+            ]);
+        }
+
+
+
         $booking->update([
             'status' => 'approved'
+        ]);
+
+        Notification::create([
+            'user_id' => $booking->user_id,
+            'title' => 'Booking approved',
+            'message' => 'Your booking has been approved by the apartment owner.'
         ]);
 
         return response()->json([
@@ -105,6 +120,12 @@ class OwnerBookingController extends Controller
             ->firstOrFail();
 
         $booking->update(['status' => 'rejected']);
+
+        Notification::create([
+            'user_id' => $booking->user_id,
+            'title' => 'Booking rejected',
+            'message' => 'Unfortunately, your booking has been rejected by the apartment owner.'
+        ]);
 
         return response()->json([
             'message' => 'Booking rejected successfully'
